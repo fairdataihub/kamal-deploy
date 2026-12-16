@@ -1,0 +1,15 @@
+.git
+.github
+.kamal
+.vscode
+.env
+.env.*
+node_modules
+.nuxt
+.output
+.data
+.nitro
+.cache
+dist
+server/generated
+postgres-data

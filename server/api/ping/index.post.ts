@@ -1,9 +1,9 @@
-import { z } from "zod";
 import { nanoid } from "nanoid";
+import { z } from "zod";
 
 const pingSchema = z.object({
-  username: z.string(),
-  location: z.string(),
+  username: z.string().trim().min(1).max(255),
+  location: z.string().trim().min(1).max(255),
 });
 
 export default defineEventHandler(async (event) => {
@@ -11,20 +11,12 @@ export default defineEventHandler(async (event) => {
 
   if (!body.success) {
     throw createError({
-      status: 400,
-      message: "Missing required fields",
+      statusCode: 400,
+      message: "Missing or invalid fields",
     });
   }
 
-  const { username, location } = body.data;
-
-  const ping = await prisma.ping.create({
-    data: {
-      id: nanoid(),
-      username,
-      location,
-    },
+  return prisma.ping.create({
+    data: { id: nanoid(), ...body.data },
   });
-
-  return ping;
 });

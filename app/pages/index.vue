@@ -1,127 +1,124 @@
 <script setup lang="ts">
-import { faker } from "@faker-js/faker";
+import { faker } from "@faker-js/faker/locale/en";
 import { generateUsername } from "unique-username-generator";
-import type { Ping } from "@prisma/client";
+
+// A ping as returned by the API, where dates are serialized to strings
+interface Ping {
+  id: string;
+  username: string;
+  location: string;
+  plusOneCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
 
 const toast = useToast();
 
-const pings = ref<Ping[]>([]);
+const { data: pings, error } = await useFetch("/api/ping", {
+  // Deep, so that updating a single ping re-renders the list
+  deep: true,
+  default: (): Ping[] => [],
+});
+
 const pingAddLoading = ref(false);
 const pingPlusOneLoading = ref("");
+const pingDeleteLoading = ref("");
 
-const { data, error } = await useFetch("/api/ping", {});
+const showError = (e: unknown) => {
+  // Prefer the message sent by the API over the generic fetch error
+  const { data, message } = e as {
+    data?: { message?: string };
+    message?: string;
+  };
 
-if (error.value) {
   toast.add({
     title: "There was an error",
-    description: error.value.message,
-    icon: "material-symbols:error",
+    description: data?.message ?? message,
+    icon: "i-lucide-circle-alert",
+    color: "error",
   });
-}
+};
 
-if (data.value) {
-  pings.value = data.value as unknown as Ping[];
+if (error.value) {
+  showError(error.value);
 }
 
 const addPing = async () => {
-  const d = {
-    username: generateUsername("-", 5),
-    location: `${faker.location.city()}, ${faker.location.country()}`,
-  };
-
   pingAddLoading.value = true;
 
-  await $fetch("/api/ping", {
-    method: "POST",
-    body: JSON.stringify(d),
-  })
-    .then((r) => {
-      // add the ping to the beginning of the list
-      pings.value.unshift(r as unknown as Ping);
-
-      if ("id" in r) {
-        toast.add({
-          title: "Ping added",
-          icon: "basil:add-solid",
-          color: "success",
-        });
-      }
-    })
-    .catch((e) => {
-      toast.add({
-        title: "There was an error",
-        description: e.message,
-        icon: "material-symbols:error",
-        color: "error",
-      });
-    })
-    .finally(() => {
-      pingAddLoading.value = false;
+  try {
+    const ping = await $fetch("/api/ping", {
+      method: "POST",
+      body: {
+        username: generateUsername("-", 5),
+        location: `${faker.location.city()}, ${faker.location.country()}`,
+      },
     });
+
+    // add the ping to the beginning of the list
+    pings.value.unshift(ping);
+
+    toast.add({
+      title: "Ping added",
+      icon: "i-lucide-circle-plus",
+      color: "success",
+    });
+  } catch (e) {
+    showError(e);
+  } finally {
+    pingAddLoading.value = false;
+  }
 };
 
 const plusOne = async (pingId: string) => {
   pingPlusOneLoading.value = pingId;
 
-  await $fetch(`/api/ping/${pingId}/plus-one`, {
-    method: "POST",
-  })
-    .then((r) => {
-      if ("plusOneCount" in r) {
-        const ping = pings.value.find((p) => p.id === pingId);
-        if (ping) {
-          ping.plusOneCount = r.plusOneCount;
-        }
-      }
-    })
-    .catch((e) => {
-      toast.add({
-        title: "There was an error",
-        description: e.message,
-        icon: "material-symbols:error",
-        color: "error",
-      });
-    })
-    .finally(() => {
-      pingPlusOneLoading.value = "";
+  try {
+    const { plusOneCount } = await $fetch(`/api/ping/${pingId}/plus-one`, {
+      method: "POST",
     });
+
+    const ping = pings.value.find((p) => p.id === pingId);
+
+    if (ping) {
+      ping.plusOneCount = plusOneCount;
+    }
+  } catch (e) {
+    showError(e);
+  } finally {
+    pingPlusOneLoading.value = "";
+  }
 };
 
 const deletePing = async (pingId: string) => {
-  await $fetch(`/api/ping/${pingId}`, {
-    method: "DELETE",
-  })
-    .then((r) => {
-      if ("id" in r) {
-        toast.add({
-          title: "Ping deleted",
-          icon: "ic:baseline-delete",
-          color: "success",
-        });
-      }
-    })
-    .catch((e) => {
-      toast.add({
-        title: "There was an error",
-        description: e.message,
-        icon: "material-symbols:error",
-        color: "error",
-      });
-    })
-    .finally(() => {
-      pings.value = pings.value.filter((p) => p.id !== pingId);
+  pingDeleteLoading.value = pingId;
+
+  try {
+    await $fetch(`/api/ping/${pingId}`, { method: "DELETE" });
+
+    pings.value = pings.value.filter((p) => p.id !== pingId);
+
+    toast.add({
+      title: "Ping deleted",
+      icon: "i-lucide-trash-2",
+      color: "success",
     });
+  } catch (e) {
+    showError(e);
+  } finally {
+    pingDeleteLoading.value = "";
+  }
 };
 </script>
 
 <template>
   <div
-    class="mx-auto flex h-screen max-w-6xl flex-col items-center gap-4 px-3 pt-4"
+    class="mx-auto flex min-h-screen max-w-6xl flex-col items-center gap-4 px-3 pt-4"
   >
     <div
       class="flex w-full items-center justify-between border-b border-dashed border-slate-300 pb-4"
     >
-      <h1 class="text-2xl font-bold text-(--ui-primary)">Ping</h1>
+      <h1 class="text-2xl font-bold text-primary">Ping</h1>
 
       <UButton :loading="pingAddLoading" @click="addPing"> Add Ping </UButton>
     </div>
@@ -129,7 +126,7 @@ const deletePing = async (pingId: string) => {
     <div v-if="pings.length === 0" class="flex flex-col items-center gap-4">
       <div class="flex flex-col items-center gap-4">
         <div class="flex items-center gap-2">
-          <UIcon name="heroicons-outline:user-add" size="2xl" />
+          <UIcon name="i-lucide-user-plus" class="size-6" />
 
           <span class="text-lg text-slate-500">No Pings</span>
         </div>
@@ -146,7 +143,7 @@ const deletePing = async (pingId: string) => {
           class="flex w-full items-center justify-between gap-2"
         >
           <div class="flex items-center gap-2">
-            <UIcon name="lucide:user-circle" size="2xl" />
+            <UIcon name="i-lucide-circle-user" class="size-6" />
 
             <span class="text-lg text-slate-500">{{ ping.username }}</span>
 
@@ -165,7 +162,8 @@ const deletePing = async (pingId: string) => {
             <UButton
               variant="outline"
               color="neutral"
-              icon="icon-park-solid:like"
+              icon="i-lucide-thumbs-up"
+              aria-label="Like ping"
               size="sm"
               :loading="pingPlusOneLoading === ping.id"
               @click="plusOne(ping.id)"
@@ -178,7 +176,9 @@ const deletePing = async (pingId: string) => {
             </UButton>
 
             <UButton
-              icon="material-symbols:delete"
+              icon="i-lucide-trash-2"
+              aria-label="Delete ping"
+              :loading="pingDeleteLoading === ping.id"
               size="sm"
               variant="outline"
               color="error"

@@ -1,0 +1,6 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 80,
+  "sortTailwindcss": { "stylesheet": "./app/assets/css/main.css" },
+  "ignorePatterns": ["server/generated", "pnpm-lock.yaml", "prisma/migrations"]
+}

@@ -26,7 +26,7 @@ jobs:
       KAMAL_APP_NAME: ${{ secrets.KAMAL_APP_NAME }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ruby/setup-ruby@v1
         with:
@@ -35,7 +35,7 @@ jobs:
 
       - run: gem install kamal
 
-      - uses: webfactory/ssh-agent@v0.9.0
+      - uses: webfactory/ssh-agent@v0.10.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 

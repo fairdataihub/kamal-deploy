@@ -30,7 +30,8 @@ echo "Running migration..."
 # Deploy any pending Prisma migrations to the database
 # This ensures the database schema is up to date before starting the app
 # The 'deploy' command is safe for production as it only applies pending migrations
-npx prisma migrate deploy
+# Uses the CLI baked into the image, never one downloaded at startup
+./node_modules/.bin/prisma migrate deploy
 
 echo "Migrations complete. Starting..."
 

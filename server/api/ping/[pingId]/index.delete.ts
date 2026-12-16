@@ -1,26 +1,17 @@
 export default defineEventHandler(async (event) => {
-  const { pingId } = event.context.params as { pingId: string };
+  const pingId = getRouterParam(event, "pingId")!;
 
-  const ping = await prisma.ping.findUnique({
-    where: {
-      id: pingId,
-    },
+  // deleteMany doesn't throw when the ping is already gone
+  const { count } = await prisma.ping.deleteMany({
+    where: { id: pingId },
   });
 
-  if (!ping) {
+  if (count === 0) {
     throw createError({
-      status: 404,
+      statusCode: 404,
       message: "Ping not found",
     });
   }
 
-  await prisma.ping.delete({
-    where: {
-      id: pingId,
-    },
-  });
-
-  return {
-    id: pingId,
-  };
+  return { id: pingId };
 });

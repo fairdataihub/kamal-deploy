@@ -1,10 +1,10 @@
 # Kamal Deploy Test
 
-This repository demonstrates deploying a Nuxt 3 application using Kamal as a deployment tool. The setup includes a local PostgreSQL database, Docker containerization, automated backups to S3/R2, and SSL certificate management.
+This repository demonstrates deploying a Nuxt 4 application using Kamal as a deployment tool. The setup includes a local PostgreSQL database, Docker containerization, automated backups to S3/R2, and SSL certificate management.
 
 ## 🚀 Features
 
-- **Nuxt 3** - Modern Vue.js framework
+- **Nuxt 4** - Modern Vue.js framework
 - **Kamal** - Zero-downtime deployment orchestration
 - **PostgreSQL** - Relational database with Prisma ORM
 - **Docker** - Containerized application deployment
@@ -28,10 +28,10 @@ Before deploying, ensure you have:
 
 ```bash
 # Install dependencies
-yarn install
+pnpm install
 
-# Generate Prisma client
-yarn prisma:generate
+# Regenerate the Prisma client (also runs on install)
+pnpm prisma:generate
 ```
 
 ### Development Server
@@ -39,27 +39,40 @@ yarn prisma:generate
 Start the development server on `http://localhost:3000`:
 
 ```bash
-yarn dev
+pnpm dev
 ```
 
 ### Database Setup
 
 ```bash
 # Run database migrations
-yarn prisma:migrate:dev
+pnpm prisma:migrate:dev
 
 # Open Prisma Studio (database GUI)
-yarn prisma:studio
+pnpm prisma:studio
+```
+
+### Code Quality
+
+```bash
+# Lint with oxlint
+pnpm lint
+
+# Format with oxfmt
+pnpm format
+
+# Check types
+pnpm typecheck
 ```
 
 ### Building for Production
 
 ```bash
 # Build the application
-yarn build
+pnpm build
 
 # Preview production build locally
-yarn preview
+pnpm preview
 ```
 
 ## 🚀 Deployment Setup
@@ -112,6 +125,12 @@ POSTGRES_PASSWORD=your-database-password
 S3_BUCKET=your-backup-bucket
 S3_ENDPOINT=https://your-s3-endpoint
 S3_PREFIX=backups/your-app
+S3_DEFAULT_REGION=auto
+S3_ACCESS_KEY_ID=your-access-key-id
+S3_SECRET_ACCESS_KEY=your-secret-access-key
+
+# Encrypts the backups. Leave empty to store them unencrypted
+PASSPHRASE=your-passphrase
 ```
 
 Kamal will extract these variables into `.kamal/secrets` during deployment. To view your secrets are stored, you can run:
@@ -164,7 +183,7 @@ kamal app logs
 kamal web-shell
 
 # Restart application
-kamal restart
+kamal app boot
 ```
 
 ### Database Management
@@ -195,14 +214,11 @@ kamal accessory reboot <accessory-name>
 ### Monitoring
 
 ```bash
-# Check application status
-kamal status
+# Check the status of all containers
+kamal details
 
-# View all container logs
-kamal logs
-
-# Monitor resource usage
-kamal monitor
+# Follow application logs
+kamal app logs -f
 ```
 
 ## 📊 Database Schema
@@ -285,7 +301,7 @@ flowchart LR
 
    ```bash
    # Check proxy status
-   kamal proxy status
+   kamal proxy details
 
    # View proxy logs
    kamal proxy logs
@@ -304,21 +320,19 @@ flowchart LR
 ### Logs and Debugging
 
 ```bash
-# View all logs
-kamal logs
-
-# Follow logs in real-time
-kamal logs -f
+# Follow application logs in real-time
+kamal app logs -f
 
 # View specific service logs
 kamal app logs
+kamal proxy logs
 kamal accessory logs db
 kamal accessory logs db-backup
 ```
 
 ## 📚 Additional Resources
 
-- [Nuxt 3 Documentation](https://nuxt.com/docs/getting-started/introduction)
+- [Nuxt 4 Documentation](https://nuxt.com/docs/getting-started/introduction)
 - [Nuxt UI Documentation](https://ui.nuxt.com)
 - [Kamal Documentation](https://kamal-deploy.org)
 - [Prisma Documentation](https://www.prisma.io/docs)

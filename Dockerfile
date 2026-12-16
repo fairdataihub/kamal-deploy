@@ -1,25 +1,29 @@
 # Build stage
 FROM node:22-alpine AS builder
 
-# Use alpine-based image and install only necessary dependencies
-RUN apk add --no-cache openssl
-
 WORKDIR /app
 
-# Only needed for prisma build
-ARG DATABASE_URL
+# Keep in sync with "packageManager" in package.json
+RUN npm install -g pnpm@12.6.0
 
-# Copy only necessary files for dependency installation
-COPY package.json yarn.lock ./
+# Copy only what the install (and its postinstall script) needs
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml prisma.config.ts ./
 COPY prisma ./prisma/
 
-RUN yarn install --frozen-lockfile \
-  && yarn prisma:generate \
-  && yarn cache clean
+RUN pnpm install --frozen-lockfile
 
 # Copy source files and build
 COPY . .
-RUN yarn run build
+RUN pnpm prisma:generate && pnpm build
+
+# Migration stage: installs only the Prisma CLI, at the version the app uses
+FROM node:22-alpine AS migrator
+
+WORKDIR /migrator
+
+COPY package.json ./app-package.json
+RUN npm install --no-audit --no-fund \
+  "prisma@$(node -p "require('./app-package.json').devDependencies.prisma")"
 
 # Production stage
 FROM node:22-alpine
@@ -27,22 +31,19 @@ FROM node:22-alpine
 LABEL maintainer="FAIR Data Innovations Hub <contact@fairdataihub.org>" \
   description="Testing Kamal workflow..."
 
-# Busybox is used netcat for waiting for Postgres to be ready
-RUN apk add --no-cache openssl busybox-extras
-
 WORKDIR /app
 
-# Copy only the necessary files from builder stage
-# COPY --from=builder /app/package.json ./
 COPY --from=builder /app/.output ./
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
-# Copy the Prisma schema & migrations, so `prisma migrate deploy` can see them
-COPY --from=builder /app/prisma ./prisma
+
+# The Prisma CLI, schema, migrations and config, for `prisma migrate deploy`
+COPY --from=migrator /migrator/node_modules ./node_modules
+COPY prisma ./prisma
+COPY prisma.config.ts ./
 
 # Copy our startup script and make it executable
-COPY scripts/start.sh /app/scripts/start.sh
-RUN chmod +x /app/scripts/start.sh
+COPY --chmod=755 scripts/start.sh ./scripts/start.sh
+
+USER node
 
 EXPOSE 3000
 

@@ -1,6 +1,4 @@
-// Returns a list of published datasets
-export default defineEventHandler(async (_event) => {
-  const pings = await prisma.ping.findMany({ orderBy: { createdAt: "desc" } });
-
-  return pings ?? [];
+// Returns all pings, newest first
+export default defineEventHandler(async () => {
+  return prisma.ping.findMany({ orderBy: { createdAt: "desc" } });
 });

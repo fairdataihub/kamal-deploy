@@ -1,31 +1,18 @@
 export default defineEventHandler(async (event) => {
-  const { pingId } = event.context.params as { pingId: string };
+  const pingId = getRouterParam(event, "pingId")!;
 
-  const ping = await prisma.ping.findUnique({
-    where: {
-      id: pingId,
-    },
+  // updateManyAndReturn doesn't throw when the ping is already gone
+  const [ping] = await prisma.ping.updateManyAndReturn({
+    where: { id: pingId },
+    data: { plusOneCount: { increment: 1 } },
   });
 
   if (!ping) {
     throw createError({
-      status: 404,
+      statusCode: 404,
       message: "Ping not found",
     });
   }
 
-  const updatedPing = await prisma.ping.update({
-    where: {
-      id: pingId,
-    },
-    data: {
-      plusOneCount: {
-        increment: 1,
-      },
-    },
-  });
-
-  return {
-    plusOneCount: updatedPing.plusOneCount ?? 0,
-  };
+  return { plusOneCount: ping.plusOneCount };
 });

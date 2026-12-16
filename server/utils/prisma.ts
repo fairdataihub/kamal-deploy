@@ -1,17 +1,20 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../generated/prisma/client";
 
-const prismaClientSingleton = () => {
-  return new PrismaClient();
+const createPrismaClient = () =>
+  new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  });
+
+// Reuse one client across dev server reloads so connections don't pile up
+const globalForPrisma = globalThis as typeof globalThis & {
+  prismaGlobal?: ReturnType<typeof createPrismaClient>;
 };
 
-declare const globalThis: {
-  prismaGlobal: ReturnType<typeof prismaClientSingleton>;
-} & typeof global;
-
-const prisma = globalThis.prismaGlobal ?? prismaClientSingleton();
+const prisma = globalForPrisma.prismaGlobal ?? createPrismaClient();
 
 export default prisma;
 
 if (process.env.NODE_ENV !== "production") {
-  globalThis.prismaGlobal = prisma;
+  globalForPrisma.prismaGlobal = prisma;
 }

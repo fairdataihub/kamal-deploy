@@ -43,7 +43,7 @@ jobs:
 
     steps:
       # Step 1: Checkout the repository code
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Step 2: Setup Ruby environment for Kamal deployment tool
       - uses: ruby/setup-ruby@v1
@@ -55,7 +55,7 @@ jobs:
       - run: gem install kamal
 
       # Step 4: Setup SSH agent for server access
-      - uses: webfactory/ssh-agent@v0.9.0
+      - uses: webfactory/ssh-agent@v0.10.0
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
